@@ -1,0 +1,15 @@
+{
+    "projectName": "Yanevanol",
+    "languages": [{
+        "id": "yanevanol",
+        "grammar": "src/language/yanevanol.langium",
+        "fileExtensions": [".yve"],
+        "textMate": {
+            "out": "syntaxes/yanevanol.tmLanguage.json"
+        },
+        "monarch": {
+            "out": "src/syntaxes/yanevanol.monarch.ts"
+        }
+    }],
+    "out": "src/language/generated"
+}
