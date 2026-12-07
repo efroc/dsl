@@ -85,11 +85,14 @@ Variable:
 FunctionCall:
     'FunctionCall'
     '{'
-        'function' ^function=[Function:EString]
+        'function' ^function=[FunctionDeclaration:EString]
         ('functionParams' '(' functionParams+=[Exp:EString] ( "," functionParams+=[Exp:EString])* ')' )?
     '}';
 
-entry Function:
+entry Robot:
+    functions+=FunctionDeclaration*;
+
+FunctionDeclaration:
     'Function'
     name=EString
     '{'
@@ -125,7 +128,7 @@ Rotation:
 FunctionInstruction:
     'FunctionInstruction'
     '{'
-        'function' ^function=[Function:EString]
+        'function' ^function=[FunctionDeclaration:EString]
         ('functionParameters' '(' functionParameters+=[Exp:EString] ( "," functionParameters+=[Exp:EString])* ')' )?
         'functioncall' functioncall=[FunctionCall:EString]
     '}';
@@ -162,23 +165,23 @@ ReturnExp:
 // ---------------------------------------------------------------------
 // Énumérations (Xtext enum -> union de mots-clés en Langium)
 // ---------------------------------------------------------------------
-Direction:
+Direction returns string:
     'FORWARD' | 'BACKWARD' | 'LEFT' | 'RIGHT';
 
-MetricType:
+MetricType returns string:
     'Millimeter' | 'Centimeter' | 'Meter';
 
-Type:
+Type returns string:
     'Int' | 'Bool';
 
-BinOpe:
+BinOpe returns string:
     'Plus' | 'Minus' | 'Times' | 'Divide' | 'Modulo' | 'And' | 'Or'
     | 'Egal' | 'Diff' | 'SupEg' | 'Sup' | 'InfEg' | 'Inf';
 
-UnOpe:
+UnOpe returns string:
     'Not' | 'UnMinus';
 
-ReturnType:
+ReturnType returns string:
     'Void' | 'Int' | 'Bool';
 
 // ---------------------------------------------------------------------
@@ -190,8 +193,6 @@ EString returns string:
 EInt returns number:
     '-'? INT;
 
-EBoolean returns boolean:
-    'true' | 'false';
 
 // ---------------------------------------------------------------------
 // Terminaux (équivalent de "with org.eclipse.xtext.common.Terminals")

@@ -1,4 +1,4 @@
-import type { Model } from '../language/generated/ast.js';
+import type { Robot } from '../language/generated/ast.js';
 import chalk from 'chalk';
 import { Command } from 'commander';
 import { YanevanolLanguageMetaData } from '../language/generated/module.js';
@@ -16,7 +16,7 @@ const packageContent = await fs.readFile(packagePath, 'utf-8');
 
 export const generateAction = async (fileName: string, opts: GenerateOptions): Promise<void> => {
     const services = createYanevanolServices(NodeFileSystem).Yanevanol;
-    const model = await extractAstNode<Model>(fileName, services);
+    const model = await extractAstNode<Robot>(fileName, services);
     const generatedFilePath = generateJavaScript(model, fileName, opts.destination);
     console.log(chalk.green(`JavaScript code generated successfully: ${generatedFilePath}`));
 };
