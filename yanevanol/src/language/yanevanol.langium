@@ -17,12 +17,12 @@ FunctionDeclaration:
     (functionparameterdeclaration+=FunctionParameterDeclaration (',' functionparameterdeclaration+=FunctionParameterDeclaration)*)?
     ')'
     '{'
-        (instructions+=Instruction (';' instructions+=Instruction)*)?
+        (instructions+=Instruction (SEPARATOR instructions+=Instruction)*)?
     '}';
 
 FunctionParameterDeclaration:
     type=Type
-    paramName=EString;
+    name=EString;
 
 // =====================================================================
 // Instructions
@@ -53,24 +53,24 @@ VariableDeclaration:
     ('=' expression=Exp)?;
 
 Assignment:
-    variable=[VariableDeclaration:EString]
+    variable=[Variable:EString]
     '='
     val=Exp;
 
 Loop:
     'loop' condition=Exp
     '{'
-        (instructions+=Instruction (',' instructions+=Instruction)*)?
+        (instructions+=Instruction (SEPARATOR instructions+=Instruction)*)?
     '}';
 
 Conditions:
     'if' condition=Exp
     '{'
-        (ifInstructions+=Instruction (',' ifInstructions+=Instruction)*)?
+        (ifInstructions+=Instruction (SEPARATOR ifInstructions+=Instruction)*)?
     '}'
     ('elseInstructions'
     '{'
-        (elseInstructions+=Instruction (',' elseInstructions+=Instruction)*)?
+        (elseInstructions+=Instruction (SEPARATOR elseInstructions+=Instruction)*)?
     '}')?
     ;
 
@@ -81,6 +81,9 @@ ReturnExp:
 // =====================================================================
 // Expressions
 // =====================================================================
+Variable:
+    VariableDeclaration | FunctionParameterDeclaration;
+
 Exp:
     BinaryExp;
 
@@ -103,7 +106,7 @@ ConstBool:
     value=EBoolean;
 
 VarExp:
-    variable=[VariableDeclaration:EString];
+    variable=[Variable:EString];
 
 UnOp:
     op=UnOpe
@@ -160,6 +163,7 @@ EBoolean returns string:
 // Terminaux
 // =====================================================================
 hidden terminal WS: /\s+/;
+terminal SEPARATOR: ';';
 terminal BOOLEAN: 'true' | 'false';
 terminal ID: /\^?[_a-zA-Z]\w*/;
 terminal INT returns number: /[0-9]+/;
