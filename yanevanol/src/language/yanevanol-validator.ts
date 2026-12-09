@@ -63,7 +63,7 @@ export class YanevanolValidator {
      */
     checkReturnConsistency(fn: FunctionDeclaration, accept: ValidationAcceptor): void {
         const returns = AstUtils.streamAllContents(fn).filter(isReturnExp).toArray();
-        const isVoid = !fn.returnType || fn.returnType === 'Void';
+        const isVoid = !fn.returnType || fn.returnType.toString() === 'void';
 
         if (isVoid) {
             for (const ret of returns) {
@@ -84,16 +84,16 @@ export class YanevanolValidator {
      * que la fonction appelée en déclare.
      */
     checkCallArity(call: FunctionInstruction, accept: ValidationAcceptor): void {
-        const target = call.function?.ref;
+        const target = call.functioncall.function.ref;
         if (!target) {
             return; // référence non résolue : déjà signalée par le linker
         }
         const expected = target.functionparameterdeclaration.length;
-        const actual = call.functionParameters.length;
+        const actual = call.functioncall.functionParams.length;
         if (expected !== actual) {
             accept('error', `Function '${target.name}' expects ${expected} argument(s) but got ${actual}.`, {
                 node: call,
-                property: 'functionParameters',
+                property: 'functioncall',
             });
         }
     }
