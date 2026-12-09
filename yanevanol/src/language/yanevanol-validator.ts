@@ -3,8 +3,8 @@ import {
     type YanevanolAstType,
     type Robot,
     type FunctionDeclaration,
-    type FunctionInstruction,
     isReturnExp,
+    FunctionCall,
 } from './generated/ast.js';
 import type { YanevanolServices } from './yanevanol-module.js';
 
@@ -17,7 +17,7 @@ export function registerValidationChecks(services: YanevanolServices) {
             validator.checkFunctionNaming,
             validator.checkReturnConsistency,
         ],
-        FunctionInstruction: validator.checkCallArity,
+        FunctionCall: validator.checkCallArity,
     };
     registry.register(checks, validator);
 }
@@ -83,17 +83,18 @@ export class YanevanolValidator {
      * Règle 4 (erreur) : un appel de fonction doit passer autant d'arguments
      * que la fonction appelée en déclare.
      */
-    checkCallArity(call: FunctionInstruction, accept: ValidationAcceptor): void {
-        const target = call.functioncall.function.ref;
+    checkCallArity(call: FunctionCall, accept: ValidationAcceptor): void {
+        const target = call.function.ref;
         if (!target) {
+            accept('error', 'function introuvable', { node: call, property: 'function'});
             return; // référence non résolue : déjà signalée par le linker
         }
         const expected = target.functionparameterdeclaration.length;
-        const actual = call.functioncall.functionParams.length;
+        const actual = call.functionParams.length;
         if (expected !== actual) {
             accept('error', `Function '${target.name}' expects ${expected} argument(s) but got ${actual}.`, {
                 node: call,
-                property: 'functioncall',
+                property: 'functionParams',
             });
         }
     }
