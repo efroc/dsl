@@ -1,204 +1,167 @@
 grammar Yanevanol
 
-// ---------------------------------------------------------------------
-// Règle d'entrée (la première règle de la grammaire Xtext : Assignment)
-// ---------------------------------------------------------------------
-Assignment:
-    'Assignment'
-    '{'
-        ('varName' varName=EString)?
-        'val' val=Exp
-    '}';
-
-// ---------------------------------------------------------------------
-// Expressions et instructions (types union)
-// ---------------------------------------------------------------------
-Exp:
-    Movement | ConstInt | ConstMeter | ConstBool | VarExp | BinOp | UnOp | FuncExp;
-
-Instruction:
-    Clock | Rotation | FunctionInstruction | VariableDeclaration | Assignment | Loop | Conditions | ReturnExp;
-
-// ---------------------------------------------------------------------
-// Expressions
-// ---------------------------------------------------------------------
-Movement:
-    'Movement'
-    '{'
-        ('direction' direction=Direction)?
-        ('exp' exp=[Exp:EString])?
-    '}';
-
-ConstInt:
-    'ConstInt'
-    '{'
-        ('value' value=EInt)?
-    '}';
-
-ConstMeter:
-    'ConstMeter'
-    '{'
-        ('value' value=EInt)?
-        ('unit' unit=MetricType)?
-    '}';
-
-ConstBool:
-    (value?='value')?
-    'ConstBool';
-
-VarExp:
-    'VarExp'
-    '{'
-        ('variable' variable=[Variable:EString])?
-    '}';
-
-BinOp:
-    'BinOp'
-    '{'
-        'op' op=BinOpe
-        'right' right=Exp
-    '}';
-
-UnOp:
-    'UnOp'
-    '{'
-        'op' op=UnOpe
-        'operand' operand=Exp
-    '}';
-
-FuncExp:
-    'FuncExp'
-    '{'
-        'functioncall' functioncall=[FunctionCall:EString]
-    '}';
-
-// ---------------------------------------------------------------------
-// Variables, fonctions
-// ---------------------------------------------------------------------
-Variable:
-    'Variable'
-    '{'
-        ('varName' varName=EString)?
-        ('varType' varType=Type)?
-    '}';
-
-FunctionCall:
-    'FunctionCall'
-    '{'
-        'function' ^function=[FunctionDeclaration:EString]
-        ('functionParams' '(' functionParams+=[Exp:EString] ( "," functionParams+=[Exp:EString])* ')' )?
-    '}';
-
+// =====================================================================
+// Robot (racine de l'AST)
+// =====================================================================
 entry Robot:
     functions+=FunctionDeclaration*;
 
+// =====================================================================
+// Fonctions
+// =====================================================================
 FunctionDeclaration:
-    'Function'
+    'fn'
+    returnType=ReturnType
     name=EString
+    '('
+    (functionparameterdeclaration+=FunctionParameterDeclaration (',' functionparameterdeclaration+=FunctionParameterDeclaration)*)?
+    ')'
     '{'
-        ('returnType' returnType=ReturnType)?
-        ('instructions' '{' instructions+=Instruction ( "," instructions+=Instruction)* '}' )?
-        ('functionparameterdeclaration' '{' functionparameterdeclaration+=FunctionParameterDeclaration ( "," functionparameterdeclaration+=FunctionParameterDeclaration)* '}' )?
+        (instructions+=Instruction (';' instructions+=Instruction)*)?
     '}';
 
 FunctionParameterDeclaration:
-    'FunctionParameterDeclaration'
-    '{'
-        ('type' type=Type)?
-        ('paramName' paramName=EString)?
-    '}';
+    type=Type
+    paramName=EString;
 
-// ---------------------------------------------------------------------
+// =====================================================================
 // Instructions
-// ---------------------------------------------------------------------
+// =====================================================================
+Instruction:
+    Clock | Rotation | Movement | FunctionInstruction | VariableDeclaration | Assignment | Loop | Conditions | ReturnExp;
+
 Clock:
     'Clock'
-    '{'
-        ('time' time=EInt)?
-        ('exp' exp=[Exp:EString])?
-    '}';
+    exp=Exp;
 
 Rotation:
-    (ClockWise?='ClockWise')?
+    (clockWise?='ClockWise')?
     'Rotation'
-    '{'
-        'rotation' rotation=[Exp:EString]
-    '}';
+    rotation=Exp;
+
+Movement:
+    direction=Direction
+    exp=Exp;
 
 FunctionInstruction:
-    'FunctionInstruction'
-    '{'
-        'function' ^function=[FunctionDeclaration:EString]
-        ('functionParameters' '(' functionParameters+=[Exp:EString] ( "," functionParameters+=[Exp:EString])* ')' )?
-        'functioncall' functioncall=[FunctionCall:EString]
-    '}';
+    functioncall=FunctionCall;
 
 VariableDeclaration:
-    'VariableDeclaration'
-    '{'
-        'variable' variable=[Variable:EString]
-        ('initialValue' initialValue=[Exp:EString])?
-        ('expression' expression=Exp)?
-    '}';
+    'var'
+    name=EString
+    varType=Type
+    ('=' expression=Exp)?;
+
+Assignment:
+    variable=[VariableDeclaration:EString]
+    '='
+    val=Exp;
 
 Loop:
-    'Loop'
+    'loop' condition=Exp
     '{'
-        'condition' condition=Exp
-        ('instructions' '{' instructions+=Instruction ( "," instructions+=Instruction)* '}' )?
+        (instructions+=Instruction (',' instructions+=Instruction)*)?
     '}';
 
 Conditions:
-    'Conditions'
+    'if' condition=Exp
     '{'
-        'condition' condition=Exp
-        ('ifInstructions' '{' ifInstructions+=Instruction ( "," ifInstructions+=Instruction)* '}' )?
-        ('elseInstructions' '{' elseInstructions+=Instruction ( "," elseInstructions+=Instruction)* '}' )?
-    '}';
+        (ifInstructions+=Instruction (',' ifInstructions+=Instruction)*)?
+    '}'
+    ('elseInstructions'
+    '{'
+        (elseInstructions+=Instruction (',' elseInstructions+=Instruction)*)?
+    '}')?
+    ;
 
 ReturnExp:
-    'ReturnExp'
-    '{'
-        ('value' value=Exp)?
-    '}';
+    'return'
+    (value=Exp)?;
 
-// ---------------------------------------------------------------------
-// Énumérations (Xtext enum -> union de mots-clés en Langium)
-// ---------------------------------------------------------------------
+// =====================================================================
+// Expressions
+// =====================================================================
+Exp:
+    BinaryExp;
+
+BinaryExp infers Exp:
+    PrimaryExp ({infer BinOp.left=current} op=BinOpe right=PrimaryExp)*;
+
+PrimaryExp infers Exp:
+    '(' Exp ')'
+    | ConstInt | ConstMeter | ConstBool | VarExp | UnOp | FuncExp;
+
+ConstInt:
+    value=EInt;
+
+ConstMeter:
+    value=EInt
+    'in'
+    unit=MetricType;
+
+ConstBool:
+    value=EBoolean;
+
+VarExp:
+    variable=[VariableDeclaration:EString];
+
+UnOp:
+    op=UnOpe
+    exp=PrimaryExp;
+
+FuncExp:
+    functioncall=FunctionCall;
+
+// =====================================================================
+// Appels de fonction
+// =====================================================================
+FunctionCall:
+    function=[FunctionDeclaration:EString]
+    '('
+    (functionParams+=Exp (',' functionParams+=Exp)*)?
+    ')'
+    ;
+
+// =====================================================================
+// Énumérations
+// =====================================================================
 Direction returns string:
-    'FORWARD' | 'BACKWARD' | 'LEFT' | 'RIGHT';
+    'Forward' | 'Backward' | 'Left' | 'Right';
 
 MetricType returns string:
-    'Millimeter' | 'Centimeter' | 'Meter';
+    'mm' | 'cm' | 'm';
 
 Type returns string:
-    'Int' | 'Bool';
-
-BinOpe returns string:
-    'Plus' | 'Minus' | 'Times' | 'Divide' | 'Modulo' | 'And' | 'Or'
-    | 'Egal' | 'Diff' | 'SupEg' | 'Sup' | 'InfEg' | 'Inf';
-
-UnOpe returns string:
-    'Not' | 'UnMinus';
+    'int' | 'bool';
 
 ReturnType returns string:
-    'Void' | 'Int' | 'Bool';
+    'void' | 'int' | 'bool';
 
-// ---------------------------------------------------------------------
-// Data type rules (ecore::EString / EInt / EBoolean)
-// ---------------------------------------------------------------------
+BinOpe returns string:
+    '+' | '-' | '*' | '/' | '%' | 'or' | 'and'
+    | '==' | '!=' | '>=' | '>' | '<=' | '<';
+
+UnOpe returns string:
+    '!' | '-';
+
+// =====================================================================
+// Data type rules
+// =====================================================================
 EString returns string:
     STRING | ID;
 
 EInt returns number:
     '-'? INT;
 
+EBoolean returns string:
+    BOOLEAN;
 
-// ---------------------------------------------------------------------
-// Terminaux (équivalent de "with org.eclipse.xtext.common.Terminals")
-// ---------------------------------------------------------------------
+// =====================================================================
+// Terminaux
+// =====================================================================
 hidden terminal WS: /\s+/;
-terminal ID: /\^?[_a-zA-Z][\w_]*/;
+terminal BOOLEAN: 'true' | 'false';
+terminal ID: /\^?[_a-zA-Z]\w*/;
 terminal INT returns number: /[0-9]+/;
 terminal STRING: /"(\\.|[^"\\])*"|'(\\.|[^'\\])*'/;
 
