@@ -24,6 +24,7 @@ import {
 } from "../semantics/yanevanol-visitor.js";
 
 import { CompilerContext } from "./compiler-context.js";
+import { ARDUINO_RUNTIME } from "./arduino-runtime.js";
 
 export class ArduinoGenerator implements YanevanolVisitor {
 
@@ -33,16 +34,15 @@ export class ArduinoGenerator implements YanevanolVisitor {
         this.context = new CompilerContext();
 
         this.context.emit("#include <Arduino.h>");
+        this.context.emit(ARDUINO_RUNTIME);   // runtime robot (indentation 0 à cet endroit)
         this.context.emit();
 
-        // Génération des fonctions utilisateur
         for (const fn of robot.functions) {
             fn.accept(this);
             this.context.emit();
         }
 
         this.context.emit();
-
         this.context.emitBlock("void loop()", () => {
             this.context.emit("//empty");
         });
@@ -139,6 +139,9 @@ export class ArduinoGenerator implements YanevanolVisitor {
         this.context.emitBlock(
             `${returnType} ${name}(${parameters})`,
             () => {
+                if (node.name === "entry") {
+                    this.context.emit("robotInit();");
+                }
                 for (const instruction of node.instructions) {
                     instruction.accept(this);
                 }
@@ -227,7 +230,7 @@ export class ArduinoGenerator implements YanevanolVisitor {
 
     visitClock(node: Clock): void {
         const duration = node.exp.accept(this);
-        this.context.emit(`delay(${duration});`);
+        this.context.emit(`Omni.delayMS(${duration});`);
     }
 
     visitMovement(node: Movement): void {
