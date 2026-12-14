@@ -1,6 +1,7 @@
 import { MonacoEditorLanguageClientWrapper, UserConfig } from 'monaco-editor-wrapper';
 import { configureWorker, defineUserServices } from './setupCommon.js';
 import monarchSyntax from "./syntaxes/yanevanol.monarch.js";
+import { setup } from "./web/setup.js"
 
 export const setupConfigClassic = (): UserConfig => {
     return {
@@ -23,9 +24,20 @@ export const setupConfigClassic = (): UserConfig => {
     };
 };
 
+function getDocumentUri(wrapper: MonacoEditorLanguageClientWrapper): string {
+    return wrapper.getModel()!.uri.toString();
+}
+
 export const executeClassic = async (htmlElement: HTMLElement) => {
     const userConfig = setupConfigClassic();
     const wrapper = new MonacoEditorLanguageClientWrapper();
     await wrapper.initAndStart(userConfig, htmlElement);
-    return wrapper;
+
+    // At the end of `executeClassic`
+    const client = wrapper.getLanguageClient();
+    if (client === undefined) {
+        throw new Error('Unable to obtain language client!');
+    }
+
+    setup(client, getDocumentUri(wrapper)); // setup function of the setup.ts file
 };

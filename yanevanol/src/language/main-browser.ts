@@ -27,14 +27,47 @@ function getModelFromUri(uri: string): Robot | undefined {
     return undefined;
 }
 
+function getValidationErrors(uri: string): string[] {
+    const document = shared.workspace.LangiumDocuments.getDocument(URI.parse(uri));
+    if (!document) {
+        return ['No document is open for this URI.'];
+    }
+    return (document.diagnostics ?? [])
+        .filter(diagnostic => diagnostic.severity === 1)
+        .map(diagnostic => {
+            const line = diagnostic.range.start.line + 1;
+            const column = diagnostic.range.start.character + 1;
+            return `[${line}:${column}] ${diagnostic.message}`;
+        });
+}
+
 connection.onNotification('custom/execute', (uri: string) => {
     const model = getModelFromUri(uri);
     if (!model) {
-        connection.sendNotification('custom/error', 'The program contains errors.');
+        connection.sendNotification(
+            'custom/error',
+            getValidationErrors(uri).join('\n') || 'The program could not be interpreted.'
+        );
         return;
     }
-    const scene = new YanevanolInterpreter().interpret(model);
-    connection.sendNotification('custom/execute', scene);
+    try {
+        const scene = new YanevanolInterpreter().interpret(model);
+        connection.sendNotification('custom/execute', {
+            ...scene,
+            robot: {
+                type: scene.robot.type,
+                pos: scene.robot.pos,
+                size: scene.robot.size,
+                rad: scene.robot.rad,
+                speed: scene.robot.speed
+            }
+        });
+    } catch (error) {
+        connection.sendNotification(
+            'custom/error',
+            error instanceof Error ? error.message : String(error)
+        );
+    }
 });
 
 connection.onNotification('custom/typecheck', (uri: string) => {

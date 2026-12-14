@@ -62,6 +62,9 @@ export function setup(client: LanguageClient, uri: string) {
 
         win.scene = scene;
 
+        var tt = 300;
+        scene.timestamps.forEach(t => { t.time = tt; tt+= 300});
+
         scene.entities.forEach((entity) => {
             if (entity.type === "Wall") {
                 win.entities.push(new Wall(
