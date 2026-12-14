@@ -2,9 +2,12 @@ import { AstUtils, type ValidationAcceptor, type ValidationChecks } from 'langiu
 import {
     type YanevanolAstType,
     type Robot,
+    type Exp,
+    type ReturnType,
+    type Type,
     type FunctionDeclaration,
     isReturnExp,
-    FunctionCall,
+    type FunctionCall,
 } from './generated/ast.js';
 import type { YanevanolServices } from './yanevanol-module.js';
 
@@ -17,7 +20,10 @@ export function registerValidationChecks(services: YanevanolServices) {
             validator.checkFunctionNaming,
             validator.checkReturnConsistency,
         ],
-        FunctionCall: validator.checkCallArity,
+        FunctionCall: [
+            validator.checkCallArity,
+            validator.checkCallParameterTypes,
+        ],
     };
     registry.register(checks, validator);
 }
@@ -97,5 +103,69 @@ export class YanevanolValidator {
                 property: 'functionParams',
             });
         }
+    }
+
+    /**
+     * Règle 5 (erreur) : compare le type de chaque argument au type du paramètre
+     * placé au même index dans la signature de la fonction.
+     */
+    checkCallParameterTypes(call: FunctionCall, accept: ValidationAcceptor): void {
+        const target = call.function.ref;
+        if (!target) {
+            return;
+        }
+
+        const count = Math.min(call.functionParams.length, target.functionparameterdeclaration.length);
+        for (let index = 0; index < count; index++) {
+            const argument = call.functionParams[index];
+            const parameter = target.functionparameterdeclaration[index];
+            const actualType = this.getExpressionType(argument);
+
+            // erreur si les sous types sont différentes
+            if (actualType && actualType !== parameter.type) {
+                accept(
+                    'error',
+                    `Argument ${index + 1} of function '${target.name}' expects type '${parameter.type}' but got '${actualType}'.`,
+                    { node: argument },
+                );
+            }
+        }
+    }
+
+    // on remonte le type de chaque expression
+    private getExpressionType(expression: Exp): Type | ReturnType | undefined {
+        switch (expression.$type) {
+            case 'ConstInt':
+            case 'ConstMeter':
+                return 'int';
+            case 'ConstBool':
+                return 'bool';
+            case 'VarExp': {
+                const variable = expression.variable.ref;
+                if (!variable) {
+                    return undefined;
+                }
+                return variable.$type === 'VariableDeclaration' ? variable.varType : variable.type;
+            }
+            case 'FuncExp':
+                return expression.functioncall.function.ref?.returnType;
+            case 'UnOp':
+                return expression.op === '!' ? 'bool' : 'int';
+            case 'BinOp':
+                switch (expression.op) {
+                    case 'and':
+                    case 'or':
+                    case '==':
+                    case '!=':
+                    case '>=':
+                    case '>':
+                    case '<=':
+                    case '<':
+                        return 'bool';
+                    default:
+                        return 'int';
+                }
+        }
+        return undefined;
     }
 }
