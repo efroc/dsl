@@ -354,5 +354,7 @@ export type UnOpe = '!' | '-';
 export type Variable = FunctionParameterDeclaration | VariableDeclaration;
 
 export function isVariable(node: unknown): node is Variable {
-    return ASTInterfaces.isVariable(node) && isAcceptor(node);
+    return isAcceptor(node)
+        && (ASTInterfaces.isFunctionParameterDeclaration(node)
+            || ASTInterfaces.isVariableDeclaration(node));
 }

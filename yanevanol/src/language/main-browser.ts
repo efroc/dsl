@@ -2,6 +2,10 @@ import { EmptyFileSystem } from 'langium';
 import { startLanguageServer } from 'langium/lsp';
 import { BrowserMessageReader, BrowserMessageWriter, createConnection } from 'vscode-languageserver/browser.js';
 import { createYanevanolServices } from './yanevanol-module.js';
+import { URI } from 'langium';
+import { YanevanolAcceptWeaver } from '../semantics/yanevanol-accept-weaver.js';
+import type { Robot } from '../semantics/yanevanol-visitor.js';
+import { YanevanolInterpreter } from '../semantics/interpreter.js';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -10,6 +14,34 @@ const messageWriter = new BrowserMessageWriter(self);
 
 const connection = createConnection(messageReader, messageWriter);
 
-const { shared } = createYanevanolServices({ connection, ...EmptyFileSystem });
+const { shared, Yanevanol } = createYanevanolServices({ connection, ...EmptyFileSystem });
+new YanevanolAcceptWeaver(Yanevanol);
 
 startLanguageServer(shared);
+
+function getModelFromUri(uri: string): Robot | undefined {
+    const document = shared.workspace.LangiumDocuments.getDocument(URI.parse(uri));
+    if (document && (!document.diagnostics || document.diagnostics.filter(d => d.severity === 1).length === 0)) {
+        return document.parseResult.value as unknown as Robot;
+    }
+    return undefined;
+}
+
+connection.onNotification('custom/execute', (uri: string) => {
+    const model = getModelFromUri(uri);
+    if (!model) {
+        connection.sendNotification('custom/error', 'The program contains errors.');
+        return;
+    }
+    const scene = new YanevanolInterpreter().interpret(model);
+    connection.sendNotification('custom/execute', scene);
+});
+
+connection.onNotification('custom/typecheck', (uri: string) => {
+    const model = getModelFromUri(uri);
+    connection.sendNotification('custom/typecheck', model !== undefined);
+});
+
+connection.onNotification('custom/hello', (uri: string) => {
+    connection.sendNotification('custom/hello', 'World');
+});

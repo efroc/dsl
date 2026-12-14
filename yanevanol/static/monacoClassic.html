@@ -22,10 +22,18 @@
             // vite is used to resolve the included TypeScript files
             import { configureMonacoWorkers } from '../src/setupCommon';
             import { executeClassic } from '../src/setupClassic';
+            import { setup } from '../../interpreter/src/web/setup';
 
             configureMonacoWorkers();
             // keep a reference to a promise for when the editor is finished starting, we'll use this to setup the canvas on load
             const startingPromise = executeClassic(document.getElementById('monaco-editor-root'));
+            startingPromise.then((wrapper) => {
+                const client = wrapper.getLanguageClient();
+                const uri = wrapper.getModel()?.uri.toString();
+                if (client && uri) {
+                    setup(client, uri);
+                }
+            });
         </script>
     </body>
 </html>

@@ -30,15 +30,23 @@ export class Robot implements Entities{
     }
 
     turn(angle:number) : void {
-        // To implement
+        this.rad = ((this.rad * 180 / Math.PI) + angle) * Math.PI / 180;
+        this.rad = ((this.rad * 180 / Math.PI) % 360 + 360) % 360 * Math.PI / 180;
+        this.scene.timestamps.push(new Timestamp(this.scene.time, this));
     }
 
     move(dist:number) : void {
-        // To implement
+        const dx = Math.cos(this.rad) * dist;
+        const dy = Math.sin(this.rad) * dist;
+        this.pos = this.pos.plus(new Vector(dx, dy));
+        this.scene.timestamps.push(new Timestamp(this.scene.time, this));
     }
 
     side(dist:number) : void {
-        // To implement
+        const dx = -Math.sin(this.rad) * dist;
+        const dy = Math.cos(this.rad) * dist;
+        this.pos = this.pos.plus(new Vector(dx, dy));
+        this.scene.timestamps.push(new Timestamp(this.scene.time, this));
     }
 
     getRay(){
@@ -50,7 +58,7 @@ export class Timestamp extends Robot{
     time:number;
 
     constructor(time:number, robot:Robot){
-        super(robot.pos.scale(1), robot.size.scale(1), robot.rad, robot.speed, robot.scene);
+        super(robot.pos.scale(1), robot.size.scale(1), robot.rad * 180 / Math.PI, robot.speed, robot.scene);
         this.rad = robot.rad;
         this.time = time;
     }

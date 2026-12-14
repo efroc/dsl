@@ -1,16 +1,19 @@
-import { MonacoLanguageClient } from 'monaco-languageclient';
 import { Scene } from './simulator/scene.js';
 import { Wall } from './lib/wall.js';
 import { Robot } from './lib/robot.js';
 import p5 from "./lib/sketch.js";
 
-// TODO : call it in setupClassic.ts
+type LanguageClient = {
+    onNotification<T>(method: string, handler: (params: T) => void): unknown;
+    sendNotification(method: string, params: string): unknown;
+};
+
 /**
  * Function to setup the simulator and the different notifications exchanged between the client and the server.
  * @param client the Monaco client, used to send and listen notifications.
  * @param uri the URI of the document, useful for the server to know which document is currently being edited.
  */
-export function setup(client: MonacoLanguageClient, uri: string) {
+export function setup(client: LanguageClient, uri: string) {
     const win = window as any;
 
     // Modals for TypeChecking
@@ -38,14 +41,10 @@ export function setup(client: MonacoLanguageClient, uri: string) {
         console.log(`Hello ${person}!`)
     });
 
-    const typecheck = (async (input: any) => {
+    const typecheck = (async (valid: boolean) => {
         console.info('typechecking current code...');
-
-        // BONUS : Implement new semantics for typechecking
-        
-        if(errors.length > 0){
+        if (!valid) {
             const modal = document.getElementById("errorModal")! as HTMLElement;
-            
             modal.style.display = "block";
         } else {
             const modal = document.getElementById("validModal")! as HTMLElement;
@@ -99,11 +98,18 @@ export function setup(client: MonacoLanguageClient, uri: string) {
 
     // Listen to custom notifications coming from the server, here to call the "test" function
     client.onNotification('custom/hello', hello);
+    client.onNotification('custom/execute', execute);
+    client.onNotification('custom/typecheck', typecheck);
+    client.onNotification('custom/error', (message: string) => {
+        const modal = document.getElementById("errorModal")! as HTMLElement;
+        const body = modal.querySelector(".modal-body");
+        if (body) body.textContent = message;
+        modal.style.display = "block";
+    });
 
     // Listen to the button click to notify the server to hello the code
     // win.hello is called in the index.html file, line 13
-    win.hello = () => client.sendNotification('custom/hello');
-    // TODO : to adapt
-    win.execute = execute;
-    win.execute = typecheck;
+    win.hello = () => client.sendNotification('custom/typecheck', uri);
+    win.execute = () => client.sendNotification('custom/execute', uri);
+    win.typecheck = () => client.sendNotification('custom/typecheck', uri);
 }
