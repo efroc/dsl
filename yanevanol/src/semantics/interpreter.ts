@@ -101,11 +101,12 @@ export class YanevanolInterpreter implements YanevanolVisitor {
 
     interpret(robot: Robot): Scene {
         this.scene = this.createScene();
+        // pile des variables
         this.frames = [];
         this.functions = new Map(robot.functions.map(fn => [fn.name, fn]));
         this.returnValue = undefined;
         this.didReturn = false;
-
+        // exécution de fonction entry
         const entry = this.functions.get('entry');
         if (entry) {
             entry.accept(this);
@@ -136,6 +137,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     }
 
     visitVarExp(node: VarExp): Value {
+        // récupérer la variable référencée sinon erreur
         const variable = node.variable.ref;
         if (!variable) {
             throw new Error('Variable reference is unresolved.');
@@ -179,14 +181,17 @@ export class YanevanolInterpreter implements YanevanolVisitor {
 
     visitFunctionCall(node: FunctionCall): Value {
         const fn = node.function.ref;
+        // si fonction inexistante
         if (!fn) {
             throw new Error('Function reference is unresolved.');
         }
-
+        // nouvelle pile de variables
         const frame = new Map<string, Value>();
         fn.functionparameterdeclaration.forEach((parameter, index) => {
+            // ajout des paramètres de fonctions dans la pile
             frame.set(parameter.name, node.functionParams[index]?.accept(this) as Value);
         });
+        // concaténation de la pile locale avec la pile globale
         this.frames.push(frame);
 
         const previousReturn = this.returnValue;
@@ -198,7 +203,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
             instruction.accept(this);
             if (this.didReturn) break;
         }
-
+        // on rollback l'état de la pile
         this.frames.pop();
         const result = this.returnValue;
         this.returnValue = previousReturn;
