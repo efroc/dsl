@@ -51,16 +51,25 @@ void robotMove(const char* dir, long distanceMM) {
     else if (!strcmp(dir, "LEFT"))     robotRun(&Omni4WD::setCarLeft,    ms, ROBOT_SPEED_MMPS);
     else if (!strcmp(dir, "RIGHT"))    robotRun(&Omni4WD::setCarRight,   ms, ROBOT_SPEED_MMPS);
 }
+    
+#define ROTATION_CORRECTION 0.5f
 
 // angleDeg en degrés
 void rotate(RotationDirection dir, long angleDeg) {
     if (angleDeg <= 0) return;
-    // rayon de rotation, même formule que Omni4WD::setCarRotateLeft
-    float radius   = Omni.getWheelspan() / 1.41421356f;
-    float angleRad = angleDeg * PI / 180.0f;
-    unsigned long ms = (unsigned long)(angleRad * radius / ROBOT_ROT_SPEED_MMPS * 1000.0f);
 
-    if (dir == COUNTER_CLOCKWISE) robotRun(&Omni4WD::setCarRotateLeft,  ms, ROBOT_ROT_SPEED_MMPS);
-    else                          robotRun(&Omni4WD::setCarRotateRight, ms, ROBOT_ROT_SPEED_MMPS);
+    float radius = Omni.getWheelspan() / 1.41421356f;
+    float angleRad = angleDeg * PI / 180.0f;
+
+    unsigned long ms = (unsigned long)(
+        angleRad * radius /
+        ROBOT_ROT_SPEED_MMPS * 1000.0f *
+        ROTATION_CORRECTION
+    );
+
+    if (dir == COUNTER_CLOCKWISE)
+        robotRun(&Omni4WD::setCarRotateLeft, ms, ROBOT_ROT_SPEED_MMPS);
+    else
+        robotRun(&Omni4WD::setCarRotateRight, ms, ROBOT_ROT_SPEED_MMPS);
 }
 `;
