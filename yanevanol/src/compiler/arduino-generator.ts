@@ -33,7 +33,6 @@ export class ArduinoGenerator implements YanevanolVisitor {
     generate(robot: Robot): string {
         this.context = new CompilerContext();
 
-        this.context.emit("#include <Arduino.h>");
         this.context.emit(ARDUINO_RUNTIME);   // runtime robot (indentation 0 à cet endroit)
         this.context.emit();
 
@@ -130,7 +129,7 @@ export class ArduinoGenerator implements YanevanolVisitor {
     visitFunctionDeclaration(node: FunctionDeclaration): void {
         const returnType = this.cppType(node.returnType);
 
-        const name = node.name === "entry" ? "setup" : this.sanitize(node.name); //fonction entry s'appelle setup en Arduino
+        const name = node.name === "entry" ? "setup" : "_"+this.sanitize(node.name); //fonction entry s'appelle setup en Arduino
 
         const parameters = node.functionparameterdeclaration
             .map(param => `${this.cppType(param.type)} ${this.sanitize(param.name)}`)

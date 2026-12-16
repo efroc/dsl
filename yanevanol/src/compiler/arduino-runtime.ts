@@ -1,12 +1,14 @@
 // Code C++ injecté tel quel au début de chaque programme généré.
 // Il fournit robotInit(), robotMove() et rotate() par-dessus la lib Omni4WD.
 export const ARDUINO_RUNTIME = `
-#include <fuzzy.h>
-#include <PID_Beta6.h>
-#include <MotorWheel.h>
-#include <Omni4WD.h>
-#include <PinChangeInt.h>
-#include <PinChangeIntConfig.h>
+#include <Arduino.h>
+
+enum RotationDirection {
+    CLOCKWISE,
+    COUNTER_CLOCKWISE
+};
+
+#include "Omni4WD.h"
 
 // --- Matériel ---
 irqISR(irq1, isr1);
@@ -24,8 +26,6 @@ Omni4WD Omni(&wheel1, &wheel2, &wheel3, &wheel4);
 #define ROBOT_SPEED_MMPS     200   // vitesse de translation (mm/s)
 #define ROBOT_ROT_SPEED_MMPS 150   // vitesse linéaire des roues en rotation
 #define ROBOT_RAMP_MS        300   // durée d'accélération / freinage
-
-enum RotationDirection { CLOCKWISE, COUNTER_CLOCKWISE };
 
 void robotInit() {
     TCCR1B = (TCCR1B & 0xf8) | 0x01;   // PWM plus rapide
