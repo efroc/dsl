@@ -113,7 +113,7 @@ export function isAssignment(node: unknown): node is Assignment {
 
 
 export type BinOp = Acceptor & Omit<ASTInterfaces.BinOp, '$container' | 'left' | 'op' | 'right'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     left: Exp;
     op: BinOpe;
     right: Exp;
@@ -147,7 +147,7 @@ export function isConditions(node: unknown): node is Conditions {
 
 
 export type ConstBool = Acceptor & Omit<ASTInterfaces.ConstBool, '$container' | 'value'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     value: EBoolean;
 }
 
@@ -157,7 +157,7 @@ export function isConstBool(node: unknown): node is ConstBool {
 
 
 export type ConstInt = Acceptor & Omit<ASTInterfaces.ConstInt, '$container' | 'value'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     value: EInt;
 }
 
@@ -166,9 +166,9 @@ export function isConstInt(node: unknown): node is ConstInt {
 }
 
 
-export type ConstMeter = Acceptor & Omit<ASTInterfaces.ConstMeter, '$container' | 'value' | 'unit'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
-    value: EInt;
+export type ConstMeter = Acceptor & Omit<ASTInterfaces.ConstMeter, '$container' | 'exp' | 'unit'> & {
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    exp: Exp;
     unit: MetricType;
 }
 
@@ -178,7 +178,7 @@ export function isConstMeter(node: unknown): node is ConstMeter {
 
 
 export type FuncExp = Acceptor & Omit<ASTInterfaces.FuncExp, '$container' | 'functioncall'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     functioncall: FunctionCall;
 }
 
@@ -284,7 +284,7 @@ export function isRotation(node: unknown): node is Rotation {
 
 
 export type UnOp = Acceptor & Omit<ASTInterfaces.UnOp, '$container' | 'op' | 'exp'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     op: UnOpe;
     exp: Exp;
 }
@@ -295,7 +295,7 @@ export function isUnOp(node: unknown): node is UnOp {
 
 
 export type VarExp = Acceptor & Omit<ASTInterfaces.VarExp, '$container' | 'variable'> & {
-    $container: Assignment | BinOp | Clock | Conditions | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
+    $container: Assignment | BinOp | Clock | Conditions | ConstMeter | FunctionCall | Loop | Movement | ReturnExp | Rotation | UnOp | VariableDeclaration;
     variable: Reference<Variable>;
 }
 
@@ -354,7 +354,5 @@ export type UnOpe = '!' | '-';
 export type Variable = FunctionParameterDeclaration | VariableDeclaration;
 
 export function isVariable(node: unknown): node is Variable {
-    return isAcceptor(node)
-        && (ASTInterfaces.isFunctionParameterDeclaration(node)
-            || ASTInterfaces.isVariableDeclaration(node));
+    return ASTInterfaces.isVariable(node) && isAcceptor(node);
 }
