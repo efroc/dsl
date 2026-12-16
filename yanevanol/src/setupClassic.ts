@@ -10,7 +10,14 @@ export const setupConfigClassic = (): UserConfig => {
             editorAppConfig: {
                 $type: 'classic',
                 languageId: 'yanevanol',
-                code: `// Yanevanol is running in the web!`,
+                code:   `fn void entry() {
+    Forward (300) in mm;
+    ClockWise Rotation 90;
+    Forward (300) in mm
+}
+                            
+                        
+                        `,
                 useDiffEditor: false,
                 languageExtensionConfig: { id: 'langium' },
                 languageDef: monarchSyntax,

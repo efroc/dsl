@@ -52,7 +52,7 @@ export function setup(client: MonacoLanguageClient, uri: string) {
             modal.style.display = "block";
         }
     });
-
+    
     const execute = (async (scene: Scene) => {
         setupSimulator(scene);
     });
@@ -62,7 +62,7 @@ export function setup(client: MonacoLanguageClient, uri: string) {
         let factor = 1000 / wideSide;
 
         win.scene = scene;
-
+        // ajout des murs et blocks dans la scène
         scene.entities.forEach((entity) => {
             if (entity.type === "Wall") {
                 win.entities.push(new Wall(
@@ -83,7 +83,7 @@ export function setup(client: MonacoLanguageClient, uri: string) {
                 ));
             }
         });
-
+        // création du robot dans la scène
         win.p5robot = new Robot(
             factor,
             scene.robot.pos.x,
