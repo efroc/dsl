@@ -37,13 +37,17 @@ export class YanevanolValidator {
      * Règle 1bis (warning) : le programme devrait définir une fonction `entry`.
      */
     checkRobot(robot: Robot, accept: ValidationAcceptor): void {
+        // stocker les noms de fonctions 
         const seen = new Set<string>();
         for (const fn of robot.functions) {
+            // si nom dupliqué, on renvoie une erreur
             if (seen.has(fn.name)) {
                 accept('error', `Duplicate function name '${fn.name}'.`, { node: fn, property: 'name' });
             }
+            // sinon on l'ajoute dans la liste
             seen.add(fn.name);
         }
+        // si robot n'a pas de fonction "entry"
         if (robot.functions.length > 0 && !seen.has('entry')) {
             accept('warning', "No 'entry' function found: the program has no starting point.", { node: robot });
         }
@@ -71,12 +75,15 @@ export class YanevanolValidator {
         const returns = AstUtils.streamAllContents(fn).filter(isReturnExp).toArray();
         const isVoid = !fn.returnType || fn.returnType.toString() === 'void';
 
+        // cas où on ne renvoie Void
         if (isVoid) {
             for (const ret of returns) {
+                // si return a une valeur (incohérent)
                 if (ret.value) {
                     accept('error', `Function '${fn.name}' is Void and cannot return a value.`, { node: ret });
                 }
             }
+        // cas où on renvoie int ou bool et ne contient pas de valeur à retourner
         } else if (!returns.some(r => r.value)) {
             accept('error', `Function '${fn.name}' must return a value of type ${fn.returnType}.`, {
                 node: fn,
@@ -91,10 +98,12 @@ export class YanevanolValidator {
      */
     checkCallArity(call: FunctionCall, accept: ValidationAcceptor): void {
         const target = call.function.ref;
+        // fonction introuvable
         if (!target) {
             accept('error', 'function introuvable', { node: call, property: 'function'});
             return; // référence non résolue : déjà signalée par le linker
         }
+        // nombre d'arguments différents
         const expected = target.functionparameterdeclaration.length;
         const actual = call.functionParams.length;
         if (expected !== actual) {
@@ -110,18 +119,20 @@ export class YanevanolValidator {
      * placé au même index dans la signature de la fonction.
      */
     checkCallParameterTypes(call: FunctionCall, accept: ValidationAcceptor): void {
+        // la fonction n'est pas trouvée, on s'arrête
         const target = call.function.ref;
         if (!target) {
             return;
         }
 
+        // parcourt les arguments et paramètres de l'appel ET de la fonction référencée
         const count = Math.min(call.functionParams.length, target.functionparameterdeclaration.length);
         for (let index = 0; index < count; index++) {
             const argument = call.functionParams[index];
             const parameter = target.functionparameterdeclaration[index];
             const actualType = this.getExpressionType(argument);
 
-            // erreur si les sous types sont différentes
+            // erreur si les sous types sont différents
             if (actualType && actualType !== parameter.type) {
                 accept(
                     'error',
