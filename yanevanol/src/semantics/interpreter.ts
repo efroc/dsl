@@ -49,9 +49,11 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     private didReturn = false;
 
     private createScene(): Scene {
+        // taille de la scene
         const size = { x: 10000, y: 10000 };
         const scene = {} as Scene;
         scene.size = size;
+        // creation de 4 murs dans la scene
         scene.entities = [
             { type: 'Wall', pos: { x: 0, y: 0 }, size: { x: size.x, y: 0 } },
             { type: 'Wall', pos: { x: 0, y: 0 }, size: { x: 0, y: size.y } },
@@ -71,7 +73,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
                 time: scene.time
             });
         };
-
+        // déplacements
         scene.robot = {
             type: 'Robot',
             pos: { x: size.x / 2, y: size.y / 2 },
