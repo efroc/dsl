@@ -64,7 +64,7 @@ export class ArduinoGenerator implements YanevanolVisitor {
     }
 
     visitConstMeter(node: ConstMeter): string {
-        const value = Number(node.value);
+        const value = Number(node.exp.accept(this));
 
         switch (node.unit) {
             case "mm":

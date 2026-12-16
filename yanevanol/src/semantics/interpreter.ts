@@ -128,10 +128,11 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     }
 
     visitConstMeter(node: ConstMeter): number {
+        var val = node.exp.accept(this) as Value;
         switch (node.unit) {
-            case 'cm': return Number(node.value) * 10;
-            case 'm': return Number(node.value) * 1000;
-            default: return Number(node.value);
+            case 'cm': return Number(val) * 10;
+            case 'm': return Number(val) * 1000;
+            default: return Number(val);
         }
     }
 
@@ -258,11 +259,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     }
 
     visitLoop(node: Loop): void {
-        let iterations = 0;
         while (Boolean(node.condition.accept(this))) {
-            if (++iterations > 10000) {
-                throw new Error('Loop execution limit exceeded (10000 iterations).');
-            }
             for (const instruction of node.instructions) {
                 instruction.accept(this);
                 if (this.didReturn) return;

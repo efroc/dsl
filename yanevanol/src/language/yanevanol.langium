@@ -91,14 +91,15 @@ BinaryExp infers Exp:
     PrimaryExp ({infer BinOp.left=current} op=BinOpe right=PrimaryExp)*;
 
 PrimaryExp infers Exp:
-    '(' Exp ')'
-    | ConstInt | ConstMeter | ConstBool | VarExp | UnOp | FuncExp;
+    ConstMeter
+    | '(' Exp ')'
+    | ConstInt | ConstBool | VarExp | UnOp | FuncExp;
 
 ConstInt:
     value=EInt;
 
 ConstMeter:
-    value=EInt
+    '(' exp=Exp ')'
     'in'
     unit=MetricType;
 
