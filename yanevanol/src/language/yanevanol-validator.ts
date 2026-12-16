@@ -69,6 +69,7 @@ export class YanevanolValidator {
      * Règle 3 (erreur) : cohérence du type de retour.
      *  - une fonction `Void` ne doit pas retourner de valeur ;
      *  - une fonction `Int`/`Bool` doit contenir au moins un `ReturnExp` avec une valeur.
+     *  - les fonctions `Bool` et `Int` ne peuvent pas retourner le type opposé.
      * On parcourt tout le corps (y compris boucles et conditions imbriquées).
      */
     checkReturnConsistency(fn: FunctionDeclaration, accept: ValidationAcceptor): void {
@@ -89,6 +90,18 @@ export class YanevanolValidator {
                 node: fn,
                 property: 'returnType',
             });
+        }
+        // empêche de retourner le type opposé que le type de retour
+        if (fn.returnType === 'bool' || fn.returnType === 'int') {
+            for (const ret of returns) {
+                const actualType = ret.value && this.getExpressionType(ret.value);
+                if (actualType && actualType !== fn.returnType) {
+                    accept('error', `Function '${fn.name}' expects a return value of type '${fn.returnType}' but got '${actualType}'.`, {
+                        node: ret,
+                        property: 'value',
+                    });
+                }
+            }
         }
     }
 
