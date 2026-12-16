@@ -11,11 +11,13 @@ export const setupConfigClassic = (): UserConfig => {
                 $type: 'classic',
                 languageId: 'yanevanol',
                 code:   `fn void entry() {
-    Forward (300) in mm;
-    ClockWise Rotation 90;
-    Forward (300) in mm
-}
-                            
+    var i int = 0;
+    loop i < 100000 {
+        Forward (300) in mm;
+        Rotation (300) in mm;
+        i = i+1
+    }
+}                          
                         
                         `,
                 useDiffEditor: false,

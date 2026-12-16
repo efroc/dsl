@@ -271,7 +271,11 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     }
 
     visitLoop(node: Loop): void {
+        let iterations = 0;
         while (Boolean(node.condition.accept(this))) {
+            if (++iterations > 100000) {
+                throw new Error('Loop execution limit exceeded (100000 iterations).');
+            }
             for (const instruction of node.instructions) {
                 instruction.accept(this);
                 if (this.didReturn) return;
