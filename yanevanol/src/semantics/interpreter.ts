@@ -192,7 +192,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
             // ajout des paramètres de fonctions dans la pile
             frame.set(parameter.name, node.functionParams[index]?.accept(this) as Value);
         });
-        // concaténation de la pile locale avec la pile globale
+        // ajout de la map contenant les variables dans la pile
         this.frames.push(frame);
 
         const previousReturn = this.returnValue;
@@ -204,7 +204,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
             instruction.accept(this);
             if (this.didReturn) break;
         }
-        // on rollback l'état de la pile
+        // dépile les variables en sortant de la fonction
         this.frames.pop();
         const result = this.returnValue;
         this.returnValue = previousReturn;
@@ -220,6 +220,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
             instruction.accept(this);
             if (this.didReturn) break;
         }
+        // dépile les variables en sortant de la fonction
         this.frames.pop();
     }
 
@@ -232,12 +233,14 @@ export class YanevanolInterpreter implements YanevanolVisitor {
 
     visitAssignment(node: Assignment): void {
         const variable = node.variable.ref;
+        // la variable n'est pas déclarée
         if (!variable) {
             throw new Error('Variable reference is unresolved.');
         }
         const value = node.val.accept(this) as Value;
         for (let i = this.frames.length - 1; i >= 0; i--) {
             if (this.frames[i].has(variable.name)) {
+                // on set la variable avec la valeur
                 this.frames[i].set(variable.name, value);
                 return;
             }
@@ -256,7 +259,9 @@ export class YanevanolInterpreter implements YanevanolVisitor {
 
     visitConditions(node: Conditions): void {
         const condition = Boolean(node.condition.accept(this));
+        // choix de la branche si condition respectée
         const instructions = condition ? node.ifInstructions : node.elseInstructions;
+        // exécution des instructions de la branche
         for (const instruction of instructions) {
             instruction.accept(this);
             if (this.didReturn) break;
@@ -273,6 +278,7 @@ export class YanevanolInterpreter implements YanevanolVisitor {
     }
 
     visitClock(node: Clock): void {
+        // délai
         this.scene.time += Number(node.exp.accept(this));
     }
 
